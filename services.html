@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目定价管理 — 美业CRM</title>
+<style>
+  :root {
+    --pink: #d4a0a8; --pink-light: #faf0f2; --pink-hover: #c48d96;
+    --cream: #faf8f5; --white: #ffffff;
+    --gray-50: #faf9f8; --gray-100: #f3f1ee; --gray-200: #e6e3de;
+    --gray-400: #b0a99f; --gray-600: #6b6560; --gray-800: #3d3832;
+    --red: #d47878; --green: #6ba882; --green-bg: #f4faf6;
+    --radius: 12px; --radius-sm: 8px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.05);
+    --font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--font); background: var(--cream); color: var(--gray-800); line-height: 1.6; min-height: 100vh; }
+  .app-header {
+    background: var(--white); border-bottom: 1px solid var(--gray-200);
+    padding: 12px 24px; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow);
+  }
+  .header-inner { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .logo { font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .logo span { color: var(--pink); }
+  .nav-links { display: flex; gap: 8px; }
+  .nav-link { padding: 8px 16px; border-radius: 20px; font-size: 0.85rem; text-decoration: none; color: var(--gray-600); font-weight: 500; transition: all 0.2s; }
+  .nav-link:hover { background: var(--pink-light); color: var(--pink-hover); }
+  .nav-link.active { background: var(--pink); color: #fff; }
+  .main-container { max-width: 1100px; margin: 0 auto; padding: 20px 24px 40px; }
+  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 24px; margin-bottom: 18px; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .card-title { font-size: 1rem; font-weight: 600; }
+  .btn { padding: 9px 18px; border: none; border-radius: var(--radius-sm); font-size: 0.88rem; font-weight: 500; cursor: pointer; transition: all 0.2s; font-family: inherit; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--pink); color: #fff; }
+  .btn-primary:hover { background: var(--pink-hover); }
+  .btn-outline { background: var(--white); border: 1.5px solid var(--gray-200); color: var(--gray-600); }
+  .btn-outline:hover { border-color: var(--pink); color: var(--pink-hover); background: var(--pink-light); }
+  .btn-sm { padding: 5px 12px; font-size: 0.78rem; border-radius: 6px; }
+  .btn-xs { padding: 3px 8px; font-size: 0.72rem; border-radius: 5px; }
+
+  /* Category tags */
+  .category-tag {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 600;
+  }
+  .cat-wenxiu { background: var(--pink-light); color: var(--pink-hover); }
+  .cat-skin   { background: var(--green-bg); color: var(--green); }
+  .cat-other  { background: var(--gray-100); color: var(--gray-600); }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; gap: 10px; align-items: end; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 0.78rem; font-weight: 500; color: var(--gray-600); }
+  .form-group .req { color: var(--red); }
+  .form-group input, .form-group select {
+    padding: 9px 12px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm);
+    font-size: 0.88rem; font-family: inherit; background: var(--white); color: var(--gray-800);
+    transition: border-color 0.2s; width: 100%;
+  }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 0 3px rgba(212,160,168,0.12); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  thead th { background: var(--gray-50); padding: 10px; text-align: left; font-weight: 600; color: var(--gray-600); font-size: 0.75rem; white-space: nowrap; border-bottom: 2px solid var(--gray-200); }
+  tbody td { padding: 10px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: var(--pink-light); }
+  tbody tr.disabled { opacity: 0.45; text-decoration: line-through; }
+  .price { font-weight: 600; }
+  .price-standard { color: var(--gray-800); }
+  .price-member { color: var(--pink-hover); }
+  .action-btns { display: flex; gap: 4px; }
+  .toast { position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%); background: var(--gray-800); color: #fff; padding: 10px 24px; border-radius: 24px; font-size: 0.85rem; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.25); animation: toastIn 0.3s ease; white-space: nowrap; display: none; }
+  .toast.err { background: var(--red); }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+  @media (max-width: 768px) {
+    .form-row { grid-template-columns: 1fr 1fr; }
+    .main-container { padding: 12px 14px 30px; }
+    .card { padding: 16px 14px; }
+  }
+  @media (max-width: 480px) { .form-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <div class="logo"><span>🌸</span>美业客资管理系统</div>
+    <nav class="nav-links">
+      <a href="leads.html" class="nav-link">📋 客资管理</a>
+      <a href="services.html" class="nav-link active">💰 项目定价</a>
+    </nav>
+  </div>
+</header>
+
+<main class="main-container">
+
+  <!-- 新增/编辑项目 -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title" id="formTitle">➕ 新增服务项目</h2>
+    </div>
+    <input type="hidden" id="editId">
+    <div class="form-row">
+      <div class="form-group">
+        <label>项目名称 <span class="req">*</span></label>
+        <input type="text" id="inputName" placeholder="如：发际线">
+      </div>
+      <div class="form-group">
+        <label>分类</label>
+        <select id="inputCategory">
+          <option value="纹绣">纹绣</option><option value="皮肤">皮肤</option><option value="其他">其他</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>标准价格 (¥)</label>
+        <input type="number" id="inputPrice" placeholder="2980" min="0" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>会员价格 (¥)</label>
+        <input type="number" id="inputMemberPrice" placeholder="2380" min="0" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>默认回访天数</label>
+        <input type="number" id="inputDays" placeholder="7" min="0">
+      </div>
+      <div class="form-group">
+        <label>&nbsp;</label>
+        <button class="btn btn-primary" id="btnSubmit" onclick="addOrUpdate()">➕ 新增项目</button>
+        <button class="btn btn-outline btn-sm" id="btnCancel" style="display:none;" onclick="cancelEdit()">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 项目列表 -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📐 服务项目 & 价格表</h2>
+      <span id="listCount" style="font-size:0.8rem;color:var(--gray-600);">加载中...</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>项目名称</th><th>分类</th><th>标准价格</th><th>会员价格</th>
+            <th>默认回访</th><th>状态</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// 自动适配：本地开发用 localhost，部署后用相对路径（Nginx 代理）
+const API = window.location.hostname === 'localhost' || window.location.protocol === 'file:'
+  ? 'http://localhost:8000/api'
+  : '/api';
+let services = [];
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function showToast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast ' + (type||'');
+  el.style.display = 'block'; clearTimeout(el._tid);
+  el._tid = setTimeout(() => el.style.display = 'none', 2500);
+}
+
+async function api(url, opts) {
+  try { return await (await fetch(API + url, { ...opts, headers: { 'Content-Type': 'application/json', ...(opts?.headers||{}) } })).json(); }
+  catch(e) { showToast('⚠️ 后端未启动，请先执行: python backend/main.py', 'err'); throw e; }
+}
+
+async function loadAll() { services = await api('/services'); renderTable(); }
+
+function renderTable() {
+  document.getElementById('listCount').textContent = services.length + ' 个项目';
+  const catCls = { '纹绣':'cat-wenxiu', '皮肤':'cat-skin', '其他':'cat-other' };
+
+  document.getElementById('tableBody').innerHTML = services.map(s => `
+    <tr class="${s.enabled ? '' : 'disabled'}">
+      <td><strong>${esc(s.name)}</strong></td>
+      <td><span class="category-tag ${catCls[s.category]||'cat-other'}">${esc(s.category)}</span></td>
+      <td class="price price-standard">¥${s.standard_price}</td>
+      <td class="price price-member">¥${s.member_price}</td>
+      <td>${s.default_followup_days} 天</td>
+      <td>${s.enabled ? '✅ 启用' : '🚫 停用'}</td>
+      <td>
+        <div class="action-btns">
+          <button class="btn btn-xs btn-outline" onclick="editService('${s.id}')">✎</button>
+          <button class="btn btn-xs btn-outline" onclick="toggleService('${s.id}')">
+            ${s.enabled ? '🚫' : '✅'}
+          </button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function addOrUpdate() {
+  const name = document.getElementById('inputName').value.trim();
+  if (!name) { showToast('请输入项目名称', 'err'); return; }
+
+  const editId = document.getElementById('editId').value;
+  const body = {
+    name,
+    category: document.getElementById('inputCategory').value,
+    standard_price: parseFloat(document.getElementById('inputPrice').value) || 0,
+    member_price: parseFloat(document.getElementById('inputMemberPrice').value) || 0,
+    default_followup_days: parseInt(document.getElementById('inputDays').value) || 7,
+  };
+
+  try {
+    if (editId) {
+      await api('/services/' + editId, { method: 'PUT', body: JSON.stringify(body) });
+      showToast('✅ 项目已更新');
+    } else {
+      // 生成拼音ID
+      const id = 'svc_' + Date.now().toString(36);
+      await api('/services', { method: 'POST', body: JSON.stringify({ ...body, id }) });
+      showToast('✅ 项目已新增');
+    }
+    clearForm(); loadAll();
+  } catch(e) { showToast('保存失败', 'err'); }
+}
+
+function editService(id) {
+  const s = services.find(x => x.id === id); if (!s) return;
+  document.getElementById('editId').value = s.id;
+  document.getElementById('inputName').value = s.name;
+  document.getElementById('inputCategory').value = s.category;
+  document.getElementById('inputPrice').value = s.standard_price;
+  document.getElementById('inputMemberPrice').value = s.member_price;
+  document.getElementById('inputDays').value = s.default_followup_days;
+  document.getElementById('formTitle').textContent = '✎ 编辑服务项目';
+  document.getElementById('btnSubmit').textContent = '💾 保存修改';
+  document.getElementById('btnCancel').style.display = 'inline-flex';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelEdit() { clearForm(); }
+function clearForm() {
+  document.getElementById('editId').value = '';
+  ['inputName','inputPrice','inputMemberPrice','inputDays'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('inputCategory').value = '纹绣';
+  document.getElementById('formTitle').textContent = '➕ 新增服务项目';
+  document.getElementById('btnSubmit').textContent = '➕ 新增项目';
+  document.getElementById('btnCancel').style.display = 'none';
+}
+
+async function toggleService(id) {
+  const s = services.find(x => x.id === id); if (!s) return;
+  await api('/services/' + id, { method: 'PUT', body: JSON.stringify({ enabled: s.enabled ? 0 : 1 }) });
+  showToast(s.enabled ? '🚫 已停用' : '✅ 已启用');
+  loadAll();
+}
+
+loadAll();
+</script>
+</body>
+</html>

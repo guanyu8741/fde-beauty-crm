@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>客资管理 — 美业CRM</title>
+<style>
+  /* ===== 复用美业风格变量 ===== */
+  :root {
+    --pink: #d4a0a8; --pink-light: #faf0f2; --pink-hover: #c48d96;
+    --cream: #faf8f5; --white: #ffffff;
+    --gray-50: #faf9f8; --gray-100: #f3f1ee; --gray-200: #e6e3de;
+    --gray-400: #b0a99f; --gray-600: #6b6560; --gray-800: #3d3832;
+    --red: #d47878; --red-bg: #fef5f5;
+    --yellow: #c9a84c; --yellow-bg: #fefcf5;
+    --green: #6ba882; --green-bg: #f4faf6;
+    --blue: #6b9ac8; --blue-bg: #f4f8fc;
+    --purple: #9b8ec4; --purple-bg: #f7f5fc;
+    --radius: 12px; --radius-sm: 8px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.05);
+    --font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--font); background: var(--cream); color: var(--gray-800); line-height: 1.6; min-height: 100vh; }
+
+  /* ===== Header ===== */
+  .app-header {
+    background: var(--white); border-bottom: 1px solid var(--gray-200);
+    padding: 12px 24px; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow);
+  }
+  .header-inner { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .logo { font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .logo span { color: var(--pink); }
+  .nav-links { display: flex; gap: 8px; }
+  .nav-link {
+    padding: 8px 16px; border-radius: 20px; font-size: 0.85rem; text-decoration: none;
+    color: var(--gray-600); font-weight: 500; transition: all 0.2s;
+  }
+  .nav-link:hover { background: var(--pink-light); color: var(--pink-hover); }
+  .nav-link.active { background: var(--pink); color: #fff; }
+
+  /* ===== Main ===== */
+  .main-container { max-width: 1200px; margin: 0 auto; padding: 20px 24px 40px; }
+
+  /* ===== Stats ===== */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--white); border-radius: var(--radius); padding: 18px 20px;
+    text-align: center; box-shadow: var(--shadow); cursor: default; transition: transform 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); }
+  .stat-num { font-size: 2rem; font-weight: 700; line-height: 1.2; }
+  .stat-label { font-size: 0.78rem; color: var(--gray-600); margin-top: 4px; }
+  .stat-source { font-size: 0.7rem; color: var(--gray-400); margin-top: 2px; }
+  .stat-card.s-total .stat-num { color: var(--gray-800); }
+  .stat-card.s-new .stat-num { color: var(--blue); }
+  .stat-card.s-visit .stat-num { color: var(--green); }
+  .stat-card.s-deal .stat-num { color: var(--purple); }
+
+  /* ===== Card ===== */
+  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 24px; margin-bottom: 18px; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .card-title { font-size: 1rem; font-weight: 600; }
+
+  /* ===== Form ===== */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; align-items: end; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 0.78rem; font-weight: 500; color: var(--gray-600); }
+  .form-group .req { color: var(--red); }
+  .form-group input, .form-group select {
+    padding: 9px 12px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm);
+    font-size: 0.88rem; font-family: inherit; background: var(--white); color: var(--gray-800);
+    transition: border-color 0.2s; width: 100%;
+  }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 0 3px rgba(212,160,168,0.12); }
+
+  /* ===== Buttons ===== */
+  .btn {
+    padding: 9px 18px; border: none; border-radius: var(--radius-sm); font-size: 0.88rem;
+    font-weight: 500; cursor: pointer; transition: all 0.2s; font-family: inherit; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--pink); color: #fff; }
+  .btn-primary:hover { background: var(--pink-hover); }
+  .btn-outline { background: var(--white); border: 1.5px solid var(--gray-200); color: var(--gray-600); }
+  .btn-outline:hover { border-color: var(--pink); color: var(--pink-hover); background: var(--pink-light); }
+  .btn-outline.active { border-color: var(--pink); background: var(--pink-light); color: var(--pink-hover); font-weight: 600; }
+  .btn-sm { padding: 5px 12px; font-size: 0.78rem; border-radius: 6px; }
+  .btn-xs { padding: 3px 8px; font-size: 0.72rem; border-radius: 5px; }
+
+  /* ===== Filter bar ===== */
+  .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .search-box { position: relative; flex: 1; min-width: 180px; }
+  .search-box input {
+    width: 100%; padding: 9px 12px 9px 34px; border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-sm); font-size: 0.88rem; font-family: inherit;
+  }
+  .search-box input:focus { outline: none; border-color: var(--pink); }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 0.9rem; }
+  .filter-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+
+  /* ===== Table ===== */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; min-width: 950px; }
+  thead th { background: var(--gray-50); padding: 10px; text-align: left; font-weight: 600; color: var(--gray-600); font-size: 0.75rem; white-space: nowrap; border-bottom: 2px solid var(--gray-200); }
+  tbody td { padding: 10px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: var(--pink-light); }
+  tbody tr.row-new { background: var(--blue-bg); }
+  tbody tr.row-lost { opacity: 0.55; }
+
+  /* ===== Status badge ===== */
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 600; white-space: nowrap;
+  }
+  .badge-new { background: var(--blue-bg); color: var(--blue); }
+  .badge-contact { background: var(--yellow-bg); color: #9a7e30; }
+  .badge-book { background: var(--pink-light); color: var(--pink-hover); }
+  .badge-visit { background: var(--green-bg); color: var(--green); }
+  .badge-deal { background: var(--purple-bg); color: var(--purple); }
+  .badge-lost { background: #f2f0ed; color: #b0a99f; }
+
+  .action-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    background: var(--gray-800); color: #fff; padding: 10px 24px; border-radius: 24px;
+    font-size: 0.85rem; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    animation: toastIn 0.3s ease; white-space: nowrap; display: none;
+  }
+  .toast.warn { background: #c9a84c; }
+  .toast.err { background: var(--red); }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+  /* ===== Modal Overlay ===== */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: none; align-items: center; justify-content: center; z-index: 999; }
+  .modal-card { background: var(--white); border-radius: var(--radius); padding: 28px; max-width: 420px; width: 90%; box-shadow: 0 16px 48px rgba(0,0,0,0.2); text-align: center; }
+  .modal-card h3 { margin-bottom: 8px; }
+  .modal-card p { color: var(--gray-600); font-size: 0.88rem; margin-bottom: 20px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: center; }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 768px) {
+    .main-container { padding: 12px 14px 30px; }
+    .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .form-row { grid-template-columns: 1fr 1fr; }
+    .card { padding: 16px 14px; }
+    .stat-num { font-size: 1.5rem; }
+    table { font-size: 0.75rem; min-width: 750px; }
+  }
+  @media (max-width: 480px) {
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<header class="app-header">
+  <div class="header-inner">
+    <div class="logo"><span>🌸</span>美业客资管理系统</div>
+    <nav class="nav-links">
+      <a href="leads.html" class="nav-link active">📋 客资管理</a>
+      <a href="services.html" class="nav-link">💰 项目定价</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ===== Main ===== -->
+<main class="main-container">
+
+  <!-- 统计卡片 -->
+  <div class="stats-grid" id="statsGrid"><!-- JS渲染 --></div>
+
+  <!-- 新增客资表单 -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📝 新增客资线索</h2>
+      <span style="font-size:0.78rem;color:var(--gray-400);">手动录入 / 未来对接抖音API自动录入</span>
+    </div>
+    <input type="hidden" id="editId">
+    <div class="form-row">
+      <div class="form-group">
+        <label>客户姓名 <span class="req">*</span></label>
+        <input type="text" id="inputName" placeholder="请输入姓名">
+      </div>
+      <div class="form-group">
+        <label>手机号</label>
+        <input type="text" id="inputPhone" placeholder="选填">
+      </div>
+      <div class="form-group">
+        <label>客资来源</label>
+        <select id="inputSource">
+          <option value="抖音">抖音</option><option value="小红书">小红书</option>
+          <option value="转介绍">转介绍</option><option value="自然到店">自然到店</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>感兴趣项目</label>
+        <select id="inputService">
+          <option value="">未知/未标注</option>
+          <!-- JS动态填充 -->
+        </select>
+      </div>
+      <div class="form-group">
+        <label>分配给</label>
+        <input type="text" id="inputAssigned" placeholder="顾问姓名（选填）">
+      </div>
+      <div class="form-group">
+        <label>&nbsp;</label>
+        <button class="btn btn-primary" id="btnSubmit" onclick="addOrUpdateLead()">➕ 添加客资</button>
+        <button class="btn btn-outline btn-sm" id="btnCancel" style="display:none;" onclick="cancelEdit()">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 客资列表 -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📋 客资列表</h2>
+      <span id="listCount" style="font-size:0.8rem;color:var(--gray-600);">加载中...</span>
+    </div>
+
+    <!-- 筛选 + 搜索 -->
+    <div class="filter-bar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="搜索姓名 / 手机号..." oninput="renderAll()">
+      </div>
+      <div class="filter-btns" id="statusFilters">
+        <button class="btn btn-outline btn-sm active" data-filter="all" onclick="applyFilter('all',this)">全部</button>
+        <button class="btn btn-outline btn-sm" data-filter="新线索" onclick="applyFilter('新线索',this)">🆕 新线索</button>
+        <button class="btn btn-outline btn-sm" data-filter="已联系" onclick="applyFilter('已联系',this)">📞 已联系</button>
+        <button class="btn btn-outline btn-sm" data-filter="已预约" onclick="applyFilter('已预约',this)">📅 已预约</button>
+        <button class="btn btn-outline btn-sm" data-filter="已到店" onclick="applyFilter('已到店',this)">🏠 已到店</button>
+        <button class="btn btn-outline btn-sm" data-filter="已成交" onclick="applyFilter('已成交',this)">💰 已成交</button>
+        <button class="btn btn-outline btn-sm" data-filter="已流失" onclick="applyFilter('已流失',this)">❌ 已流失</button>
+      </div>
+    </div>
+
+    <!-- 表格 -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>客户姓名</th><th>手机号</th><th>来源</th><th>感兴趣项目</th>
+            <th>分配顾问</th><th>状态</th><th>创建时间</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"><!-- JS渲染 --></tbody>
+      </table>
+      <div id="emptyState" style="display:none;text-align:center;padding:48px;color:var(--gray-400);">
+        <div style="font-size:3rem;">📭</div><p>暂无匹配的客资记录</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-card">
+    <div style="font-size:2.5rem;margin-bottom:8px;">⚠️</div>
+    <h3>确认删除</h3>
+    <p id="deleteMsg">确定要删除这条客资吗？</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" style="background:var(--red)" id="btnConfirmDel">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 配置 =====
+// 自动适配：本地开发用 localhost，部署后用相对路径（Nginx 代理）
+const API = window.location.hostname === 'localhost' || window.location.protocol === 'file:'
+  ? 'http://localhost:8000/api'
+  : '/api';
+const STATUSES = ['新线索', '已联系', '已预约', '已到店', '已成交', '已流失'];
+
+// ===== 状态 =====
+let leads = [];
+let services = [];
+let currentFilter = 'all';
+let pendingDeleteId = null;
+
+// ===== 工具 =====
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function fmtTime(ts) { if (!ts) return '-'; return ts.replace('T',' ').slice(0,16); }
+function showToast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast ' + (type||'');
+  el.style.display = 'block';
+  clearTimeout(el._tid);
+  el._tid = setTimeout(() => el.style.display = 'none', 2500);
+}
+
+// ===== API 调用 =====
+async function api(url, opts) {
+  try { return await (await fetch(API + url, {...opts, headers:{'Content-Type':'application/json', ...(opts?.headers||{})}})).json(); }
+  catch(e) { showToast('⚠️ 后端连接失败，请确认后端已启动 (python backend/main.py)', 'err'); throw e; }
+}
+
+// ===== 加载数据 =====
+async function loadLeads() { const q = currentFilter === 'all' ? '' : '?status=' + encodeURIComponent(currentFilter); const s = document.getElementById('searchInput')?.value.trim(); const sq = s ? (q?'&':'?') + 'search=' + encodeURIComponent(s) : ''; leads = await api('/leads' + q + sq); }
+async function loadServices() { services = await api('/services'); }
+async function loadStats() {
+  try { const s = await api('/leads/stats'); renderStats(s); } catch(e) { /* ignore */ }
+}
+
+// ===== 渲染 =====
+function renderStats(s) {
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card s-total"><div class="stat-num">${s.total||0}</div><div class="stat-label">总客资数</div></div>
+    <div class="stat-card s-new"><div class="stat-num">${(s.by_status||{})['新线索']||0}</div><div class="stat-label">🆕 新线索</div><div class="stat-source">抖音：${(s.by_source||{})['抖音']||0}</div></div>
+    <div class="stat-card s-visit"><div class="stat-num">${(s.by_status||{})['已到店']||0}</div><div class="stat-label">🏠 已到店</div><div class="stat-source">到店率：${s.total ? Math.round(((s.by_status||{})['已到店']||0)/s.total*100) : 0}%</div></div>
+    <div class="stat-card s-deal"><div class="stat-num">${(s.by_status||{})['已成交']||0}</div><div class="stat-label">💰 已成交</div><div class="stat-source">转化率：${s.total ? Math.round(((s.by_status||{})['已成交']||0)/s.total*100) : 0}%</div></div>
+  `;
+}
+
+function renderTable() {
+  const tbody = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyState');
+  document.getElementById('listCount').textContent = leads.length + ' 条客资';
+
+  if (!leads.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  // 排序：新线索/已联系在前，已流失在末
+  const order = Object.fromEntries(STATUSES.map((s,i) => [s,i]));
+  leads.sort((a,b) => (order[a.status]??99) - (order[b.status]??99));
+
+  const badgeCls = {
+    '新线索':'badge-new','已联系':'badge-contact','已预约':'badge-book',
+    '已到店':'badge-visit','已成交':'badge-deal','已流失':'badge-lost'
+  };
+
+  tbody.innerHTML = leads.map(l => `
+    <tr class="${l.status==='新线索'?'row-new':''}${l.status==='已流失'?'row-lost':''}">
+      <td><strong>${esc(l.customer_name)}</strong></td>
+      <td>${esc(l.phone||'-')}</td>
+      <td>${esc(l.source)}</td>
+      <td>${esc(l.interested_service||'-')}</td>
+      <td>${esc(l.assigned_to||'-')}</td>
+      <td>
+        <select class="badge ${badgeCls[l.status]||''}" style="border:none;cursor:pointer;font-weight:600;font-size:0.72rem;"
+                onchange="changeStatus('${l.id}', this.value)">
+          ${STATUSES.map(s => `<option value="${s}" ${l.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td style="font-size:0.78rem;color:var(--gray-400);">${fmtTime(l.created_at)}</td>
+      <td>
+        <div class="action-btns">
+          <button class="btn btn-xs btn-outline" onclick="editLead('${l.id}')">✎</button>
+          <button class="btn btn-xs btn-outline" style="color:var(--red);" onclick="confirmDel('${l.id}','${esc(l.customer_name)}')">✕</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function renderAll() { await loadLeads(); renderTable(); await loadStats(); }
+
+// ===== 筛选 =====
+function applyFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('#statusFilters .btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAll();
+}
+
+// ===== 状态流转 =====
+async function changeStatus(id, newStatus) {
+  await api('/leads/' + id + '/status', { method: 'PUT', body: JSON.stringify({status: newStatus}) });
+  showToast('状态已更新：' + newStatus);
+  renderAll();
+}
+
+// ===== 新增/编辑 =====
+async function addOrUpdateLead() {
+  const name = document.getElementById('inputName').value.trim();
+  if (!name) { showToast('请输入客户姓名', 'err'); return; }
+
+  const editId = document.getElementById('editId').value;
+  const body = {
+    customer_name: name,
+    phone: document.getElementById('inputPhone').value.trim(),
+    source: document.getElementById('inputSource').value,
+    interested_service: document.getElementById('inputService').value,
+    assigned_to: document.getElementById('inputAssigned').value.trim(),
+  };
+  if (editId) body.id = editId;
+
+  try {
+    const res = editId
+      ? await api('/leads/' + editId, { method: 'PUT', body: JSON.stringify(body) })
+      : await api('/leads', { method: 'POST', body: JSON.stringify(body) });
+
+    if (res.duplicate_warning) showToast('📱 发现相同手机号，可能为老客户复购', 'warn');
+    else showToast(editId ? '✅ 客资已更新' : '✅ 客资已添加');
+
+    clearForm(); renderAll();
+  } catch(e) { showToast('保存失败，请检查后端', 'err'); }
+}
+
+async function editLead(id) {
+  const l = leads.find(ll => ll.id === id); if (!l) return;
+  document.getElementById('editId').value = l.id;
+  document.getElementById('inputName').value = l.customer_name;
+  document.getElementById('inputPhone').value = l.phone||'';
+  document.getElementById('inputSource').value = l.source;
+  document.getElementById('inputService').value = l.interested_service||'';
+  document.getElementById('inputAssigned').value = l.assigned_to||'';
+  document.getElementById('btnSubmit').textContent = '💾 保存修改';
+  document.getElementById('btnCancel').style.display = 'inline-flex';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function cancelEdit() { clearForm(); }
+function clearForm() {
+  document.getElementById('editId').value = '';
+  ['inputName','inputPhone','inputAssigned'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('inputSource').value = '抖音';
+  document.getElementById('btnSubmit').textContent = '➕ 添加客资';
+  document.getElementById('btnCancel').style.display = 'none';
+}
+
+// ===== 删除 =====
+function confirmDel(id, name) {
+  pendingDeleteId = id;
+  document.getElementById('deleteMsg').textContent = `确定要删除客户「${name}」的客资吗？此操作不可撤销。`;
+  document.getElementById('deleteModal').style.display = 'flex';
+}
+async function executeDelete() {
+  if (!pendingDeleteId) return;
+  await api('/leads/' + pendingDeleteId, { method: 'DELETE' });
+  closeModal(); renderAll(); showToast('🗑️ 已删除');
+}
+function closeModal() { document.getElementById('deleteModal').style.display = 'none'; pendingDeleteId = null; }
+document.getElementById('btnConfirmDel').addEventListener('click', executeDelete);
+
+// ===== 初始化 =====
+async function init() {
+  await loadServices();
+  // 填充项目下拉
+  const sel = document.getElementById('inputService');
+  services.filter(s => s.enabled).forEach(s => {
+    const opt = document.createElement('option'); opt.value = s.name; opt.textContent = s.name + ' (¥' + s.standard_price + ')';
+    sel.appendChild(opt);
+  });
+  await renderAll();
+}
+init();
+</script>
+</body>
+</html>

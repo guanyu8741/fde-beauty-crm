@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FDE 学习仪表盘 — 前沿部署工程师</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --accent: #38bdf8;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ===== Header ===== */
+  .header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 32px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header .subtitle {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .last-updated {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+  }
+  .btn-reset {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: all 0.2s;
+  }
+  .btn-reset:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  /* ===== Main Layout ===== */
+  .main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; padding: 16px; }
+  }
+
+  /* ===== Progress Overview ===== */
+  .overview {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    .overview { grid-template-columns: repeat(2, 1fr); }
+  }
+  .overview-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .overview-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+  .overview-card .phase-num {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+  .overview-card .phase-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .progress-ring {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 8px;
+  }
+  .progress-ring circle {
+    fill: none;
+    stroke-width: 6;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease;
+  }
+  .progress-ring .bg { stroke: var(--border); }
+  .progress-ring .fg { stroke: var(--accent); transform: rotate(-90deg); transform-origin: 50% 50%; }
+  .progress-pct {
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  /* ===== Phase Panels ===== */
+  .phase-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .phase-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .phase-header:hover { background: rgba(255,255,255,0.02); }
+  .phase-header h2 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .phase-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+  }
+  .badge-not-started { background: rgba(148,163,184,0.15); color: #94a3b8; }
+  .badge-in-progress { background: rgba(251,191,36,0.15); color: #fbbf24; }
+  .badge-done { background: rgba(52,211,153,0.15); color: #34d399; }
+  .arrow { color: var(--text-secondary); transition: transform 0.3s; font-size: 0.8rem; }
+  .arrow.open { transform: rotate(90deg); }
+
+  .phase-body { padding: 0; }
+  .phase-body.collapsed { display: none; }
+
+  /* ===== Task List ===== */
+  .task-list { list-style: none; }
+  .task-item {
+    padding: 14px 20px;
+    border-bottom: 1px solid rgba(51,65,85,0.5);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    transition: background 0.15s;
+  }
+  .task-item:last-child { border-bottom: none; }
+  .task-item:hover { background: rgba(255,255,255,0.015); }
+
+  .task-checkbox {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: all 0.2s;
+    position: relative;
+    margin-top: 1px;
+  }
+  .task-checkbox:hover { border-color: var(--accent); }
+  .task-checkbox:checked {
+    background: var(--success);
+    border-color: var(--success);
+  }
+  .task-checkbox:checked::after {
+    content: '✓';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: #0f172a;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .task-content { flex: 1; }
+  .task-title {
+    font-weight: 500;
+    font-size: 0.9rem;
+  }
+  .task-item.completed .task-title {
+    text-decoration: line-through;
+    color: var(--text-secondary);
+  }
+  .task-desc {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+  .task-deliverable {
+    font-size: 0.73rem;
+    color: var(--accent);
+    margin-top: 3px;
+    font-style: italic;
+  }
+
+  /* ===== Tags ===== */
+  .tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-right: 4px;
+    font-weight: 500;
+  }
+  .tag-must { background: rgba(248,113,113,0.15); color: #f87171; }
+  .tag-important { background: rgba(251,191,36,0.15); color: #fbbf24; }
+  .tag-optional { background: rgba(148,163,184,0.1); color: #94a3b8; }
+
+  /* ===== Industry Matrix ===== */
+  .matrix-section {
+    grid-column: 1 / -1;
+  }
+  .matrix-section h2 {
+    font-size: 1.1rem;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .matrix-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: all 0.2s;
+  }
+  .matrix-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+  .matrix-card.p0 { border-left: 3px solid var(--accent); }
+  .matrix-card.p1 { border-left: 3px solid var(--purple); }
+  .matrix-card.p2 { border-left: 3px solid var(--border); }
+  .matrix-card h3 { font-size: 0.95rem; margin-bottom: 4px; }
+  .matrix-card .industry-tag {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .matrix-card .desc { font-size: 0.8rem; color: var(--text-secondary); margin-top: 8px; }
+  .matrix-card .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+  .dot-active { background: var(--warning); }
+  .dot-pending { background: var(--border); }
+  .dot-future { background: var(--border); opacity: 0.5; }
+
+  /* ===== Footer ===== */
+  .footer {
+    text-align: center;
+    padding: 32px;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    border-top: 1px solid var(--border);
+    margin-top: 32px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="header">
+  <div class="header-inner">
+    <div>
+      <h1>⚡ FDE 学习仪表盘</h1>
+      <p class="subtitle">前沿部署工程师 · AI 辅助编码 · 业务思维优先</p>
+    </div>
+    <div class="header-right">
+      <span class="last-updated" id="lastUpdated">最后更新：加载中...</span>
+      <button class="btn-reset" onclick="resetAll()">🔄 重置进度</button>
+    </div>
+  </div>
+</header>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main class="main">
+
+  <!-- ===== OVERVIEW CARDS ===== -->
+  <div class="overview" id="overviewCards"></div>
+
+  <!-- ===== PHASE 1 ===== -->
+  <div class="phase-panel" id="phase1Panel">
+    <div class="phase-header" onclick="togglePhase('phase1')">
+      <h2>
+        <span style="color:var(--accent)">🔰</span> 第一阶段：基础能力补全
+        <span class="phase-badge badge-not-started" id="phase1Badge">未开始</span>
+      </h2>
+      <span class="arrow" id="phase1Arrow">▶</span>
+    </div>
+    <div class="phase-body" id="phase1Body">
+      <ul class="task-list" id="phase1Tasks"></ul>
+    </div>
+  </div>
+
+  <!-- ===== PHASE 2 ===== -->
+  <div class="phase-panel" id="phase2Panel">
+    <div class="phase-header" onclick="togglePhase('phase2')">
+      <h2>
+        <span style="color:var(--purple)">🏗️</span> 第二阶段：业务分析与 AI 方案设计
+        <span class="phase-badge badge-not-started" id="phase2Badge">未开始</span>
+      </h2>
+      <span class="arrow" id="phase2Arrow">▶</span>
+    </div>
+    <div class="phase-body collapsed" id="phase2Body">
+      <ul class="task-list" id="phase2Tasks"></ul>
+    </div>
+  </div>
+
+  <!-- ===== PHASE 3 ===== -->
+  <div class="phase-panel" id="phase3Panel">
+    <div class="phase-header" onclick="togglePhase('phase3')">
+      <h2>
+        <span style="color:var(--pink)">🔧</span> 第三阶段：动手落地与现场模拟
+        <span class="phase-badge badge-not-started" id="phase3Badge">未开始</span>
+      </h2>
+      <span class="arrow" id="phase3Arrow">▶</span>
+    </div>
+    <div class="phase-body collapsed" id="phase3Body">
+      <ul class="task-list" id="phase3Tasks"></ul>
+    </div>
+  </div>
+
+  <!-- ===== PHASE 4 ===== -->
+  <div class="phase-panel" id="phase4Panel">
+    <div class="phase-header" onclick="togglePhase('phase4')">
+      <h2>
+        <span style="color:var(--success)">📦</span> 第四阶段：经验沉淀与产品反向推动
+        <span class="phase-badge badge-not-started" id="phase4Badge">未开始</span>
+      </h2>
+      <span class="arrow" id="phase4Arrow">▶</span>
+    </div>
+    <div class="phase-body collapsed" id="phase4Body">
+      <ul class="task-list" id="phase4Tasks"></ul>
+    </div>
+  </div>
+
+  <!-- ===== INDUSTRY MATRIX ===== -->
+  <div class="matrix-section">
+    <h2>🏭 行业案例矩阵</h2>
+    <div class="matrix-grid" id="matrixGrid"></div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  FDE 前沿部署工程师学习计划 · 导师：AI Coding Mentor · 启动日期：2026-06-05 · 预计完成：2026-08-10
+</footer>
+
+<script>
+// ===== DATA: All tasks defined here — easy to update =====
+const PHASE_DATA = [
+  {
+    id: 'phase1',
+    title: '第一阶段：基础能力补全',
+    icon: '🔰',
+    color: 'var(--accent)',
+    weeks: '第 1-2 周',
+    tasks: [
+      {
+        id: '1.1',
+        title: 'AI 辅助编码的正确姿势',
+        desc: '学会精准描述需求 → Review AI 产出 → 迭代优化的工作流',
+        deliverable: '📝 个人 Prompt 模板集（至少 5 个常用场景）',
+        tag: 'must'
+      },
+      {
+        id: '1.2',
+        title: '必懂的 20% 技术概念',
+        desc: 'API / 数据库 / Docker / Linux 命令行 — 够用就行的最小知识集',
+        deliverable: '📝 一张"技术概念速查表"（自己总结的，不是抄的）',
+        tag: 'must'
+      },
+      {
+        id: '1.3',
+        title: '项目实战：美业客户管理系统（MVP）',
+        desc: '从需求→设计→编码→部署，全程 AI 辅助，做一个能用的客户管理页面',
+        deliverable: '💻 可运行的 Web 应用 + 源码',
+        tag: 'must'
+      },
+      {
+        id: '1.4',
+        title: '云服务器部署上线',
+        desc: '将 1.3 的系统部署到云服务器，浏览器里能访问',
+        deliverable: '🔗 一个公网可访问的 URL',
+        tag: 'must'
+      },
+      {
+        id: '1.5',
+        title: 'Git 版本控制入门',
+        desc: '基本的 commit / push / pull / branch 操作，用 Git 管理你的项目',
+        deliverable: '📝 GitHub 仓库 + 至少 5 次有意义的 commit',
+        tag: 'important'
+      }
+    ]
+  },
+  {
+    id: 'phase2',
+    title: '第二阶段：业务分析与 AI 方案设计',
+    icon: '🏗️',
+    color: 'var(--purple)',
+    weeks: '第 3-5 周',
+    tasks: [
+      {
+        id: '2.1',
+        title: '美业深度需求挖掘',
+        desc: '导师扮演美容连锁店老板，你来提问挖掘业务流程、角色、隐性规则',
+        deliverable: '📝 需求访谈纪要（含导师评分和反馈）',
+        tag: 'must'
+      },
+      {
+        id: '2.2',
+        title: '美业 AI 改造方案设计',
+        desc: '梳理业务流程 → 定义角色 → 找到 AI 介入点 → 技术选型 → 预期效果',
+        deliverable: '📄 完整 AI 改造方案文档',
+        tag: 'must'
+      },
+      {
+        id: '2.3',
+        title: '方案答辩 & 迭代',
+        desc: '导师以"老板"身份挑战你的方案：边界情况、老系统限制、成本问题',
+        deliverable: '📄 方案 v2.0（含修改说明）',
+        tag: 'must'
+      },
+      {
+        id: '2.4',
+        title: '游戏攻略网站 AI 方案',
+        desc: '内容生成流水线 + SEO 策略 + 广告/会员变现模型 + 服务器架构',
+        deliverable: '📄 游戏网站 AI 方案文档',
+        tag: 'important'
+      },
+      {
+        id: '2.5',
+        title: '芯片行业场景调研',
+        desc: '研究芯片行业可被 AI 改造的业务场景，输出初步分析',
+        deliverable: '📝 芯片行业 AI 机会分析（1-2 页）',
+        tag: 'important'
+      }
+    ]
+  },
+  {
+    id: 'phase3',
+    title: '第三阶段：动手落地与现场模拟',
+    icon: '🔧',
+    color: 'var(--pink)',
+    weeks: '第 6-9 周',
+    tasks: [
+      {
+        id: '3.1',
+        title: '系统架构设计',
+        desc: '画出系统架构图，选择技术栈，和导师讨论 trade-off',
+        deliverable: '🖼️ 系统架构图 + 技术选型说明',
+        tag: 'must'
+      },
+      {
+        id: '3.2',
+        title: '核心功能编码实现（迭代 1）',
+        desc: 'AI 辅助编码，实现美业 AI 方案的核心功能',
+        deliverable: '💻 可运行的核心功能代码',
+        tag: 'must'
+      },
+      {
+        id: '3.3',
+        title: 'Code Review & 重构（迭代 2）',
+        desc: '导师 Review 代码质量、业务贴合度、可维护性，你据此重构',
+        deliverable: '💻 重构后的代码 + Review 纪要',
+        tag: 'must'
+      },
+      {
+        id: '3.4',
+        title: '现场事故模拟 ①：需求变更',
+        desc: '模拟客户突然要求改一个核心流程，限时调整方案和代码',
+        deliverable: '📝 变更响应方案 + 修改后的代码',
+        tag: 'must'
+      },
+      {
+        id: '3.5',
+        title: '现场事故模拟 ②：脏数据 & 老系统对接',
+        desc: '数据格式不一致、老旧 ERP 无 API，设计兼容方案',
+        deliverable: '📝 数据清洗方案 + 对接适配层设计',
+        tag: 'must'
+      },
+      {
+        id: '3.6',
+        title: '客户现场上线手册',
+        desc: '部署步骤、使用说明、常见问题处理、应急预案',
+        deliverable: '📖 上线手册（客户可直接使用）',
+        tag: 'must'
+      }
+    ]
+  },
+  {
+    id: 'phase4',
+    title: '第四阶段：经验沉淀与产品反向推动',
+    icon: '📦',
+    color: 'var(--success)',
+    weeks: '第 10-11 周',
+    tasks: [
+      {
+        id: '4.1',
+        title: '抽象行业解决方案模板',
+        desc: '从美业项目提炼出可复用于其他行业的通用模板',
+        deliverable: '📄 美业 AI 解决方案模板（通用化版本）',
+        tag: 'must'
+      },
+      {
+        id: '4.2',
+        title: '产品反馈报告',
+        desc: '分析哪些功能应该内置到产品中，附数据和案例支撑',
+        deliverable: '📄 产品团队反馈报告',
+        tag: 'must'
+      },
+      {
+        id: '4.3',
+        title: '模拟产品团队辩论',
+        desc: '产品团队质疑你的提案，你需要用数据和案例回应',
+        deliverable: '📝 辩论纪要 + 改进后的提案',
+        tag: 'must'
+      },
+      {
+        id: '4.4',
+        title: '个人方法论总结',
+        desc: '回顾全程，输出你的 FDE 工作方法论',
+        deliverable: '📄 个人 FDE 方法论（可对外分享的版本）',
+        tag: 'important'
+      }
+    ]
+  }
+];
+
+const INDUSTRY_DATA = [
+  {
+    id: 'beauty',
+    priority: 'p0',
+    label: 'P0 主线',
+    title: '美业（纹绣 + 美容仪器）',
+    desc: '客户管理、预约系统、术后跟踪 AI 化。你最熟悉的行业，作为学习主线案例。',
+    status: 'active',
+    statusText: '🟡 筹备中'
+  },
+  {
+    id: 'game',
+    priority: 'p1',
+    label: 'P1',
+    title: '游戏攻略网站（美国市场）',
+    desc: 'AI 内容生成流水线 + SEO 优化 + 广告/会员双变现。已注册 2 个站点，待服务器部署。',
+    status: 'pending',
+    statusText: '⭕ 待启动'
+  },
+  {
+    id: 'chip',
+    priority: 'p1',
+    label: 'P1',
+    title: '芯片行业',
+    desc: '待进一步明确具体应用场景，第二阶段进行行业调研。',
+    status: 'pending',
+    statusText: '⭕ 待启动'
+  },
+  {
+    id: 'ship',
+    priority: 'p2',
+    label: 'P2 远期',
+    title: '船舶行业',
+    desc: '远期规划，视前三个案例推进情况再定。',
+    status: 'future',
+    statusText: '⏳ 远期'
+  }
+];
+
+// ===== STATE =====
+function loadState() {
+  try {
+    const raw = localStorage.getItem('fde_learning_state');
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+}
+
+function saveState(state) {
+  localStorage.setItem('fde_learning_state', JSON.stringify(state));
+}
+
+let state = loadState();
+
+// Ensure all task states exist
+PHASE_DATA.forEach(p => {
+  p.tasks.forEach(t => {
+    if (!(t.id in state)) state[t.id] = false;
+  });
+});
+saveState(state);
+
+// ===== RENDER =====
+function renderAll() {
+  renderOverview();
+  renderPhases();
+  renderMatrix();
+  updateLastUpdated();
+}
+
+function renderOverview() {
+  const container = document.getElementById('overviewCards');
+  container.innerHTML = PHASE_DATA.map(p => {
+    const total = p.tasks.length;
+    const done = p.tasks.filter(t => state[t.id]).length;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    const circumference = 2 * Math.PI * 27;
+    const offset = circumference - (pct / 100) * circumference;
+    const fgColor = pct === 100 ? 'var(--success)' : p.color;
+
+    let statusClass = 'badge-not-started';
+    let statusText = '未开始';
+    if (pct === 100) { statusClass = 'badge-done'; statusText = '✅ 完成'; }
+    else if (pct > 0) { statusClass = 'badge-in-progress'; statusText = '🟡 进行中'; }
+
+    return `
+      <div class="overview-card">
+        <div class="phase-num">${p.weeks}</div>
+        <div class="phase-title">${p.icon} ${p.title.split('：')[0]}</div>
+        <div class="progress-ring">
+          <svg width="64" height="64" viewBox="0 0 64 64">
+            <circle class="bg" cx="32" cy="32" r="27"/>
+            <circle class="fg" cx="32" cy="32" r="27"
+              stroke="${fgColor}"
+              stroke-dasharray="${circumference}"
+              stroke-dashoffset="${offset}"/>
+          </svg>
+        </div>
+        <div class="progress-pct" style="color:${fgColor}">${pct}%</div>
+        <div style="font-size:0.7rem;color:var(--text-secondary);margin-top:2px;">${done}/${total} 项完成</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderPhases() {
+  PHASE_DATA.forEach(p => {
+    // Update badge
+    const total = p.tasks.length;
+    const done = p.tasks.filter(t => state[t.id]).length;
+
+    let statusClass = 'badge-not-started';
+    let statusText = '未开始';
+    if (done === total) { statusClass = 'badge-done'; statusText = '✅ 完成'; }
+    else if (done > 0) { statusClass = 'badge-in-progress'; statusText = `🟡 ${done}/${total}`; }
+
+    const badge = document.getElementById(p.id + 'Badge');
+    if (badge) {
+      badge.className = 'phase-badge ' + statusClass;
+      badge.textContent = statusText;
+    }
+
+    // Render tasks
+    const taskContainer = document.getElementById(p.id + 'Tasks');
+    if (taskContainer) {
+      taskContainer.innerHTML = p.tasks.map(t => {
+        const checked = state[t.id] ? 'checked' : '';
+        const cls = state[t.id] ? 'task-item completed' : 'task-item';
+        const tagHTML = t.tag === 'must'
+          ? '<span class="tag tag-must">必修</span>'
+          : t.tag === 'important'
+            ? '<span class="tag tag-important">重点</span>'
+            : '<span class="tag tag-optional">选修</span>';
+
+        return `
+          <li class="${cls}">
+            <input type="checkbox" class="task-checkbox" ${checked}
+              onchange="toggleTask('${t.id}', this.checked)" title="标记完成/未完成">
+            <div class="task-content">
+              <div class="task-title">${tagHTML} ${t.id} · ${t.title}</div>
+              <div class="task-desc">${t.desc}</div>
+              ${t.deliverable ? `<div class="task-deliverable">${t.deliverable}</div>` : ''}
+            </div>
+          </li>
+        `;
+      }).join('');
+    }
+  });
+}
+
+function renderMatrix() {
+  const container = document.getElementById('matrixGrid');
+  container.innerHTML = INDUSTRY_DATA.map(item => {
+    const dotClass = item.status === 'active' ? 'dot-active' : item.status === 'pending' ? 'dot-pending' : 'dot-future';
+    return `
+      <div class="matrix-card ${item.priority}">
+        <span class="industry-tag" style="background:rgba(255,255,255,0.05);">${item.label}</span>
+        <span style="font-size:0.75rem;color:var(--text-secondary);">${item.statusText}</span>
+        <h3>${item.title}</h3>
+        <p class="desc">${item.desc}</p>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateLastUpdated() {
+  const now = new Date();
+  document.getElementById('lastUpdated').textContent =
+    `最后更新：${now.toLocaleString('zh-CN', {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}`;
+}
+
+// ===== ACTIONS =====
+function toggleTask(taskId, checked) {
+  state[taskId] = checked;
+  saveState(state);
+  renderAll();
+}
+
+function togglePhase(phaseId) {
+  const body = document.getElementById(phaseId + 'Body');
+  const arrow = document.getElementById(phaseId + 'Arrow');
+  if (body && arrow) {
+    body.classList.toggle('collapsed');
+    arrow.classList.toggle('open');
+  }
+}
+
+function resetAll() {
+  if (confirm('确定要重置所有学习进度吗？此操作不可撤销。')) {
+    state = {};
+    PHASE_DATA.forEach(p => {
+      p.tasks.forEach(t => { state[t.id] = false; });
+    });
+    saveState(state);
+    // Collapse all phases
+    PHASE_DATA.forEach(p => {
+      const body = document.getElementById(p.id + 'Body');
+      const arrow = document.getElementById(p.id + 'Arrow');
+      if (body) body.classList.add('collapsed');
+      if (arrow) arrow.classList.remove('open');
+    });
+    // Keep phase 1 open
+    const b1 = document.getElementById('phase1Body');
+    const a1 = document.getElementById('phase1Arrow');
+    if (b1) b1.classList.remove('collapsed');
+    if (a1) a1.classList.add('open');
+    renderAll();
+  }
+}
+
+// ===== INIT =====
+// Phase 1 open by default, others collapsed
+PHASE_DATA.forEach((p, i) => {
+  const body = document.getElementById(p.id + 'Body');
+  const arrow = document.getElementById(p.id + 'Arrow');
+  if (i === 0 && body) {
+    body.classList.remove('collapsed');
+    if (arrow) arrow.classList.add('open');
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>
